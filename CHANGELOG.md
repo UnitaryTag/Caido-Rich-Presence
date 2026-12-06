@@ -12,4 +12,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Discord Rich Presence for Caido: shows the current Caido page and elapsed time.
 - Optional project name (off by default) and custom details text.
 - Settings page under Settings → Plugins → Discord Rich Presence.
-- Windows support through a PowerShell named-pipe bridge when the runtime cannot open the pipe itself.
+- Windows support through a small PowerShell bridge, since the Caido runtime cannot open named pipes. The plugin talks to it over a token-protected TCP connection on 127.0.0.1.

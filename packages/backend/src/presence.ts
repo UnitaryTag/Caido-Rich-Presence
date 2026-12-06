@@ -6,6 +6,7 @@ import {
 } from "shared";
 
 import { type DiscordActivity, DiscordIpcClient } from "./discord/ipc";
+import { setDiscordLog } from "./discord/log";
 import type { BackendSDK } from "./types";
 
 const RECONNECT_INTERVAL_MS = 15000;
@@ -26,6 +27,9 @@ export class PresenceManager {
   private updateTimer: Timeout | undefined;
 
   constructor(private readonly sdk: BackendSDK) {
+    setDiscordLog((message) =>
+      sdk.console.log(`[discord-rich-presence] ${message}`),
+    );
     setInterval(() => {
       void this.ensureConnected();
     }, RECONNECT_INTERVAL_MS);
@@ -130,6 +134,11 @@ export class PresenceManager {
     } catch (error) {
       if (generation === this.generation) {
         const message = error instanceof Error ? error.message : String(error);
+        if (message !== this.status.lastError) {
+          this.sdk.console.log(
+            `[discord-rich-presence] connection failed: ${message}`,
+          );
+        }
         this.setStatus({ state: "disconnected", lastError: message });
       }
     } finally {

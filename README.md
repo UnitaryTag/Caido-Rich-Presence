@@ -34,7 +34,11 @@ The name after "Playing" comes from a Discord application, and the plugin has on
 The Discord desktop app listens on a local IPC endpoint:
 
 - **macOS and Linux:** a Unix socket (`discord-ipc-N` in the temp or runtime directory, including Flatpak and Snap). The plugin backend connects to it directly.
-- **Windows:** a named pipe (`\.\pipe\discord-ipc-N`). The plugin tries the pipe directly first. If Caido's backend runtime cannot open named pipes, it starts a small hidden PowerShell process. That process opens the pipe and relays bytes over stdin and stdout. It uses only built-in Windows components.
+- **Windows:** a named pipe (`\\.\pipe\discord-ipc-N`). Caido's backend runtime can't open named pipes, so the plugin starts a small hidden PowerShell process that uses only built-in Windows components:
+  1. The process opens Discord's pipe.
+  2. It listens once on a random `127.0.0.1` port.
+  3. It accepts only a connection that starts with a random secret the plugin passed in when starting it.
+  4. It relays bytes between that connection and Discord's pipe, and exits as soon as either side closes.
 
 ## Development
 
