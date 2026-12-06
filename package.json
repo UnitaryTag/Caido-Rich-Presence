@@ -1,0 +1,24 @@
+{
+  "name": "discord-rich-presence",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint packages/backend/src packages/frontend/src packages/shared/src --fix",
+    "knip": "knip",
+    "build:shared": "pnpm --filter @caido-community/discord-rich-presence build",
+    "build": "pnpm build:shared && caido-dev build",
+    "watch": "pnpm build:shared && caido-dev watch"
+  },
+  "devDependencies": {
+    "@caido-community/dev": "0.1.7",
+    "@caido/eslint-config": "0.11.0",
+    "@caido/tokens": "0.1.0",
+    "@tailwindcss/vite": "4.3.3",
+    "@vitejs/plugin-vue": "5.2.1",
+    "eslint": "9.29.0",
+    "knip": "5.70.2",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.5.4"
+  }
+}
