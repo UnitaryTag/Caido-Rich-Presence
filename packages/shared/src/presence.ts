@@ -16,8 +16,10 @@ export type PresenceSettings = {
   showPage: boolean;
   /** Show the project name. Off by default: project names often name the target. */
   showProject: boolean;
-  /** Show "elapsed" time since Caido started. */
-  showElapsed: boolean;
+  /** Live "elapsed" timer that restarts on every page change. */
+  showPageTime: boolean;
+  /** "2h 15m in Caido" on the second line, updated every minute. */
+  showTotalTime: boolean;
   /** Optional fixed text shown instead of the page line. */
   customDetails: string;
   /** Image key uploaded under Rich Presence > Art Assets. */
@@ -29,7 +31,8 @@ export const DEFAULT_SETTINGS: PresenceSettings = {
   clientId: "",
   showPage: true,
   showProject: false,
-  showElapsed: true,
+  showPageTime: true,
+  showTotalTime: true,
   customDetails: "",
   largeImageKey: "caido",
 };

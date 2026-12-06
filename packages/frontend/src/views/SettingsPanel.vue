@@ -123,8 +123,12 @@ const inputClass =
       Show the current page (Replay, HTTP History, …)
     </label>
     <label class="flex cursor-pointer items-center gap-2">
-      <input v-model="settings.showElapsed" type="checkbox" />
-      Show elapsed time
+      <input v-model="settings.showPageTime" type="checkbox" />
+      Show time on the current page (live timer)
+    </label>
+    <label class="flex cursor-pointer items-center gap-2">
+      <input v-model="settings.showTotalTime" type="checkbox" />
+      Show total time in Caido (“2h 15m in Caido”)
     </label>
     <label class="flex cursor-pointer items-center gap-2">
       <input v-model="settings.showProject" type="checkbox" />

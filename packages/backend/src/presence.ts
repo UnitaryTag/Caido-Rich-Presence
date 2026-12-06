@@ -12,6 +12,8 @@ import type { BackendSDK } from "./types";
 const RECONNECT_INTERVAL_MS = 15000;
 /** Discord allows about 5 activity updates per 20 s; coalesce bursts of page changes. */
 const UPDATE_DEBOUNCE_MS = 1500;
+/** How often the "total time in Caido" text is refreshed. */
+const TOTAL_TIME_REFRESH_MS = 60_000;
 
 export class PresenceManager {
   private settings: PresenceSettings = { ...DEFAULT_SETTINGS, enabled: false };
@@ -22,7 +24,10 @@ export class PresenceManager {
   private generation = 0;
   private page: string | undefined;
   private projectName: string | undefined;
+  /** When the backend started, which is when Caido started. */
   private readonly startedAt = Date.now();
+  /** When the current page was opened; restarts the live timer. */
+  private pageStartedAt = Date.now();
   private lastSentActivity: string | undefined;
   private updateTimer: Timeout | undefined;
 
@@ -33,6 +38,9 @@ export class PresenceManager {
     setInterval(() => {
       void this.ensureConnected();
     }, RECONNECT_INTERVAL_MS);
+    setInterval(() => {
+      if (this.settings.showTotalTime) this.scheduleUpdate(true);
+    }, TOTAL_TIME_REFRESH_MS);
   }
 
   getStatus(): PresenceStatus {
@@ -69,7 +77,10 @@ export class PresenceManager {
   }
 
   setPage(page: string | undefined): PresenceStatus {
-    this.page = page;
+    if (page !== this.page) {
+      this.page = page;
+      this.pageStartedAt = Date.now();
+    }
     this.scheduleUpdate();
     return this.getStatus();
   }
@@ -201,23 +212,38 @@ export class PresenceManager {
     const activity: DiscordActivity = {};
 
     const custom = s.customDetails.trim();
+    const showsPage = custom === "" && s.showPage && this.page !== undefined;
     if (custom !== "") {
       activity.details = discordText(custom);
-    } else if (s.showPage && this.page !== undefined) {
-      activity.details = discordText(this.page);
+    } else if (showsPage) {
+      activity.details = discordText(this.page!);
     } else {
       activity.details = "Hacking with Caido";
     }
 
+    const stateParts: string[] = [];
     if (
       s.showProject &&
       this.projectName !== undefined &&
       this.projectName !== ""
     ) {
-      activity.state = discordText(`Project: ${this.projectName}`);
+      stateParts.push(`Project: ${this.projectName}`);
+    }
+    // Discord shows one live timer. It counts time on the current page; the
+    // total goes in the second line as text. When no page is shown, the live
+    // timer counts the total instead, so the text would only repeat it.
+    if (s.showTotalTime && showsPage) {
+      stateParts.push(
+        `${formatDuration(Date.now() - this.startedAt)} in Caido`,
+      );
+    }
+    if (stateParts.length > 0) {
+      activity.state = discordText(stateParts.join(" · "));
     }
 
-    if (s.showElapsed) {
+    if (s.showPageTime && showsPage) {
+      activity.timestamps = { start: this.pageStartedAt };
+    } else if (s.showPageTime || s.showTotalTime) {
       activity.timestamps = { start: this.startedAt };
     }
 
@@ -233,6 +259,14 @@ export class PresenceManager {
     this.status = status;
     this.sdk.api.send("presence:status", this.getStatus());
   }
+}
+
+/** "<1m", "12m", "2h 15m". */
+function formatDuration(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return "<1m";
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
 /** Discord rejects activity strings shorter than 2 or longer than 128 characters. */

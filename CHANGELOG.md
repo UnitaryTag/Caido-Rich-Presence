@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Discord Rich Presence for Caido: shows the current Caido page live (for example "Browsing HTTP history") and elapsed time, starting from the page already open.
+- Discord Rich Presence for Caido: shows the current Caido page live (for example "Browsing HTTP history"), starting from the page already open, with a live timer for the current page and the total time in Caido.
 - Optional project name (off by default) and custom details text.
 - Settings page under Settings → Plugins → Discord Rich Presence.
 - Windows support through a small PowerShell bridge, since the Caido runtime cannot open named pipes. The plugin talks to it over a token-protected TCP connection on 127.0.0.1.
