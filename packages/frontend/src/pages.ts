@@ -24,13 +24,41 @@ const CORE_PAGE_LABELS: Record<string, string> = {
   Settings: "Tweaking settings",
 };
 
-type PageChange =
-  | { type: "Core"; routeId: string; path: string }
-  | { type: "Plugin"; path: string };
+type PageChange = { type?: string; routeId?: string; path?: string };
 
-export function labelForPage(event: PageChange): string {
-  if (event.type === "Core") {
-    return CORE_PAGE_LABELS[event.routeId] ?? `In ${event.routeId}`;
+const normalize = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
+
+/** Match the first path segment ("/http-history", "#/replay?x") to a page label. */
+function labelForPath(raw: string): string | undefined {
+  const firstSegment = raw.replace(/^#?\/*/, "").split(/[/?]/)[0] ?? "";
+  const key = normalize(firstSegment);
+  if (key === "") return undefined;
+  for (const [routeId, label] of Object.entries(CORE_PAGE_LABELS)) {
+    if (normalize(routeId) === key) return label;
   }
-  return "Using a plugin";
+  return undefined;
+}
+
+/**
+ * Label for a page-change event. The route ID is used when present, then the
+ * path, because Caido does not always report built-in pages as "Core".
+ */
+export function labelForPage(event: PageChange): string | undefined {
+  if (typeof event.routeId === "string") {
+    const byRoute = CORE_PAGE_LABELS[event.routeId];
+    if (byRoute !== undefined) return byRoute;
+  }
+  if (typeof event.path === "string") {
+    const byPath = labelForPath(event.path);
+    if (byPath !== undefined) return byPath;
+  }
+  return event.type === "Plugin" ? "Using a plugin" : undefined;
+}
+
+/**
+ * Caido sends no page-change event for the page already open when the plugin
+ * loads, so work it out from the URL (for example "#/http-history").
+ */
+export function labelForLocation(location: Location): string | undefined {
+  return labelForPath(location.hash !== "" ? location.hash : location.pathname);
 }

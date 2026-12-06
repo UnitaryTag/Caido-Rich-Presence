@@ -1,6 +1,6 @@
 import { markRaw } from "vue";
 
-import { labelForPage } from "./pages";
+import { labelForLocation, labelForPage } from "./pages";
 import { loadSettings } from "./settings";
 import "./styles/index.css";
 import type { FrontendSDK } from "./types";
@@ -16,7 +16,14 @@ export const init = (sdk: FrontendSDK) => {
   pushSettings();
   sdk.storage.onChange(pushSettings);
 
+  const initialPage = labelForLocation(window.location);
+  if (initialPage !== undefined) {
+    void sdk.backend.setPage(initialPage);
+  }
+
   sdk.navigation.onPageChange((event) => {
+    // Caido reports built-in pages as "Plugin" events without a route ID,
+    // so the label is matched on the path as well.
     void sdk.backend.setPage(labelForPage(event));
   });
 

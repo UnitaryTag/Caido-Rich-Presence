@@ -187,6 +187,9 @@ export class PresenceManager {
     try {
       client.setActivity(activity);
       this.lastSentActivity = serialized;
+      this.sdk.console.log(
+        `[discord-rich-presence] presence: ${activity.details ?? "-"}${activity.state !== undefined ? ` | ${activity.state}` : ""}`,
+      );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.setStatus({ ...this.status, lastError: message });
