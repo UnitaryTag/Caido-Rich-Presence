@@ -3,6 +3,9 @@ name: 🚀 Release
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   release:
     name: Release
@@ -12,34 +15,42 @@ jobs:
 
     steps:
       - name: Verify main branch
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [[ "${{ github.ref_name }}" != "main" ]]; then
+          if [[ "$REF_NAME" != "main" ]]; then
             echo "Release can only be done on the main branch."
             exit 1
           fi
 
       - name: Checkout project
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup mise
-        uses: jdx/mise-action@v2
+        uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac # v2
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build package
         run: pnpm build
 
       - name: Sign package
         working-directory: dist
+        env:
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
         run: |
-          if [[ -z "${{ secrets.PRIVATE_KEY }}" ]]; then
-            echo "Set an ed25519 key as PRIVATE_KEY in GitHub Action secret to sign."
-          else
-            echo "${{ secrets.PRIVATE_KEY }}" > private_key.pem
-            openssl pkeyutl -sign -inkey private_key.pem -out plugin_package.zip.sig -rawin -in plugin_package.zip
-            rm private_key.pem
+          if [[ -z "$PRIVATE_KEY" ]]; then
+            echo "::error::Set an Ed25519 key as the PRIVATE_KEY Actions secret to sign the package."
+            exit 1
           fi
+          umask 077
+          KEY_FILE="$(mktemp)"
+          trap 'rm -f "$KEY_FILE"' EXIT
+          printf '%s\n' "$PRIVATE_KEY" > "$KEY_FILE"
+          openssl pkeyutl -sign -inkey "$KEY_FILE" -out plugin_package.zip.sig -rawin -in plugin_package.zip
 
       - name: Check version
         id: meta
@@ -63,7 +74,7 @@ jobs:
           fi
 
       - name: Create release
-        uses: caido/action-release@v1
+        uses: caido/action-release@b7eabc95ff50cbeeedec83973935c8f306dfcd0b # v1
         with:
           tag: ${{ steps.meta.outputs.version }}
           commit: ${{ github.sha }}

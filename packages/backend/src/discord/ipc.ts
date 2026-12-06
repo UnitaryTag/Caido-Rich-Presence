@@ -9,6 +9,11 @@ const OP_PING = 3;
 const OP_PONG = 4;
 
 const READY_TIMEOUT_MS = 10000;
+/**
+ * Largest frame accepted. Real Discord frames are a few KiB; the cap stops a
+ * fake "Discord" squatting on the pipe or socket from exhausting memory.
+ */
+const MAX_FRAME_BYTES = 1024 * 1024;
 
 export type DiscordActivity = {
   details?: string;
@@ -129,6 +134,12 @@ export class DiscordIpcClient {
       );
       const op = view.getUint32(0, true);
       const length = view.getUint32(4, true);
+      if (length > MAX_FRAME_BYTES) {
+        this.buffer = new Uint8Array(0);
+        this.rejectReady(new Error("Discord sent an oversized frame"));
+        this.close();
+        return;
+      }
       if (this.buffer.length < 8 + length) return;
 
       const body = this.buffer.slice(8, 8 + length);

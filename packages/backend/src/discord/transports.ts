@@ -245,10 +245,32 @@ ${BRIDGE_SOURCE}
 `;
 
 const BRIDGE_START_TIMEOUT_MS = 15000;
+/** Longest stdout line accepted from the bridge (base64 of one 64 KiB read is ~87 KiB). */
+const MAX_BRIDGE_LINE = 256 * 1024;
+
+/**
+ * Prefer the absolute path of Windows PowerShell so a powershell.exe planted in
+ * the working directory or earlier on PATH is never picked up.
+ */
+function powerShellPath(): string {
+  const candidates = [
+    String.raw`C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`,
+    String.raw`C:\Windows\Sysnative\WindowsPowerShell\v1.0\powershell.exe`,
+  ];
+  for (const candidate of candidates) {
+    try {
+      accessSync(candidate);
+      return candidate;
+    } catch {
+      // not there
+    }
+  }
+  return "powershell.exe";
+}
 
 function openPowerShellBridge(): Promise<Transport> {
   return new Promise((resolve, reject) => {
-    const child = spawn("powershell.exe", [
+    const child = spawn(powerShellPath(), [
       "-NoLogo",
       "-NoProfile",
       "-NonInteractive",
@@ -329,6 +351,12 @@ function openPowerShellBridge(): Promise<Transport> {
 
     child.stdout?.on("data", (chunk: Uint8Array | string) => {
       pending += typeof chunk === "string" ? chunk : asciiDecode(chunk);
+      if (pending.length > MAX_BRIDGE_LINE && !pending.includes("\n")) {
+        pending = "";
+        fail("PowerShell bridge sent an oversized line");
+        transport.close();
+        return;
+      }
       let index = pending.indexOf("\n");
       while (index !== -1) {
         const line = pending.slice(0, index).replace(/\r$/, "");

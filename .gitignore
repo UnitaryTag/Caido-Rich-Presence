@@ -1,4 +1,34 @@
-node_modules
-dist
-.DS_Store
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+plugin_package.zip
+plugin_package.zip.sig
+
+# Plugin signing keys (Ed25519). The private key belongs only in the
+# PRIVATE_KEY GitHub Actions secret, never in the repo.
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
 mise.local.toml
+
+# Logs and debug output
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.eslintcache
+
+# Editors and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
