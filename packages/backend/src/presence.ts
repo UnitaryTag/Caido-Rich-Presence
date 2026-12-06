@@ -9,7 +9,14 @@ import { type DiscordActivity, DiscordIpcClient } from "./discord/ipc";
 import { setDiscordLog } from "./discord/log";
 import type { BackendSDK } from "./types";
 
+/** How often the reconnect loop wakes up; also the first retry delay. */
 const RECONNECT_INTERVAL_MS = 15000;
+/** Retry delay cap while Discord is not running (each retry starts PowerShell on Windows). */
+const MAX_RECONNECT_DELAY_MS = 5 * 60_000;
+/** Longest page label, tab name or custom text accepted from the frontend. */
+const MAX_TEXT_INPUT = 256;
+/** Discord application IDs are snowflakes: 17 to 20 digits. */
+const CLIENT_ID_PATTERN = /^\d{17,20}$/;
 /** Page label the frontend sends for the Replay page. */
 const REPLAY_LABEL = "Replaying requests";
 /** Discord allows about 5 activity updates per 20 s; coalesce bursts of page changes. */
@@ -32,6 +39,9 @@ export class PresenceManager {
   /** When the current page was opened; restarts the live timer. */
   private pageStartedAt = Date.now();
   private lastSentActivity: string | undefined;
+  /** Failed connection attempts in a row; drives the retry backoff. */
+  private failedAttempts = 0;
+  private nextAttemptAt = 0;
   private updateTimer: Timeout | undefined;
 
   constructor(private readonly sdk: BackendSDK) {
@@ -39,7 +49,7 @@ export class PresenceManager {
       sdk.console.log(`[discord-rich-presence] ${message}`),
     );
     setInterval(() => {
-      void this.ensureConnected();
+      if (Date.now() >= this.nextAttemptAt) void this.ensureConnected();
     }, RECONNECT_INTERVAL_MS);
     setInterval(() => {
       if (this.settings.showTotalTime) this.scheduleUpdate(true);
@@ -50,18 +60,24 @@ export class PresenceManager {
     return { ...this.status };
   }
 
-  async configure(settings: PresenceSettings): Promise<PresenceStatus> {
+  async configure(input: unknown): Promise<PresenceStatus> {
     const previous = this.settings;
-    this.settings = {
-      ...DEFAULT_SETTINGS,
-      ...settings,
-      // An empty override means "use the plugin's own Discord application".
-      clientId: settings.clientId.trim() || BUILT_IN_CLIENT_ID,
-    };
+    const { settings, invalidClientId } = sanitizeSettings(input);
+    this.settings = settings;
+    this.resetBackoff();
 
     if (!this.settings.enabled) {
       this.disconnect();
       this.setStatus({ state: "disabled" });
+      return this.getStatus();
+    }
+    if (invalidClientId) {
+      this.disconnect();
+      this.setStatus({
+        state: "missing-client-id",
+        lastError:
+          "The custom Discord application ID must be 17 to 20 digits. Leave it empty to use the built-in one.",
+      });
       return this.getStatus();
     }
     if (this.settings.clientId === "") {
@@ -79,7 +95,8 @@ export class PresenceManager {
     return this.getStatus();
   }
 
-  setPage(page: string | undefined): PresenceStatus {
+  setPage(input: unknown): PresenceStatus {
+    const page = cleanText(input);
     if (page !== this.page) {
       this.page = page;
       this.pageStartedAt = Date.now();
@@ -88,9 +105,8 @@ export class PresenceManager {
     return this.getStatus();
   }
 
-  setReplayTab(name: string | undefined): PresenceStatus {
-    const trimmed = name?.trim();
-    this.replayTab = trimmed === "" ? undefined : trimmed;
+  setReplayTab(input: unknown): PresenceStatus {
+    this.replayTab = cleanText(input);
     this.scheduleUpdate();
     return this.getStatus();
   }
@@ -103,6 +119,7 @@ export class PresenceManager {
 
   async reconnect(): Promise<PresenceStatus> {
     this.disconnect();
+    this.resetBackoff();
     await this.ensureConnected();
     this.scheduleUpdate(true);
     return this.getStatus();
@@ -115,6 +132,11 @@ export class PresenceManager {
     } catch {
       this.projectName = undefined;
     }
+  }
+
+  private resetBackoff() {
+    this.failedAttempts = 0;
+    this.nextAttemptAt = 0;
   }
 
   private canConnect(): boolean {
@@ -138,9 +160,11 @@ export class PresenceManager {
       }
       this.client = client;
       this.lastSentActivity = undefined;
+      this.resetBackoff();
       client.onClose((reason) => {
         if (generation !== this.generation || this.client !== client) return;
         this.client = undefined;
+        this.resetBackoff();
         this.setStatus({ state: "disconnected", lastError: reason });
       });
       this.setStatus({
@@ -160,6 +184,12 @@ export class PresenceManager {
             `[discord-rich-presence] connection failed: ${message}`,
           );
         }
+        this.failedAttempts += 1;
+        const delay = Math.min(
+          RECONNECT_INTERVAL_MS * 2 ** (this.failedAttempts - 1),
+          MAX_RECONNECT_DELAY_MS,
+        );
+        this.nextAttemptAt = Date.now() + delay;
         this.setStatus({ state: "disconnected", lastError: message });
       }
     } finally {
@@ -209,12 +239,33 @@ export class PresenceManager {
       client.setActivity(activity);
       this.lastSentActivity = serialized;
       this.sdk.console.log(
-        `[discord-rich-presence] presence: ${activity.details ?? "-"}${activity.state !== undefined ? ` | ${activity.state}` : ""}`,
+        `[discord-rich-presence] presence: ${this.describeForLog()}`,
       );
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.setStatus({ ...this.status, lastError: message });
     }
+  }
+
+  /**
+   * What was sent, without project names, Replay tab names or custom text:
+   * Caido logs often end up attached to bug reports.
+   */
+  private describeForLog(): string {
+    const s = this.settings;
+    const parts = [
+      s.customDetails.trim() !== "" ? "custom text" : (this.page ?? "generic"),
+    ];
+    if (
+      this.page === REPLAY_LABEL &&
+      s.showReplayTab &&
+      this.replayTab !== undefined
+    ) {
+      parts.push("+replay tab");
+    }
+    if (s.showProject && this.projectName !== undefined) parts.push("+project");
+    if (s.showTotalTime) parts.push("+total time");
+    return parts.join(" ");
   }
 
   private buildActivity(): DiscordActivity {
@@ -273,6 +324,54 @@ export class PresenceManager {
     this.status = status;
     this.sdk.api.send("presence:status", this.getStatus());
   }
+}
+
+/** A trimmed, length-capped string, or undefined for anything else or empty. */
+function cleanText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim().slice(0, MAX_TEXT_INPUT);
+  return trimmed === "" ? undefined : trimmed;
+}
+
+/** Settings arrive from frontend storage; accept only the expected shapes. */
+function sanitizeSettings(input: unknown): {
+  settings: PresenceSettings;
+  invalidClientId: boolean;
+} {
+  const raw =
+    typeof input === "object" && input !== null
+      ? (input as Record<string, unknown>)
+      : {};
+  const flag = (key: keyof PresenceSettings): boolean => {
+    const value = raw[key];
+    return typeof value === "boolean"
+      ? value
+      : (DEFAULT_SETTINGS[key] as boolean);
+  };
+
+  const customId = cleanText(raw.clientId) ?? "";
+  const invalidClientId = customId !== "" && !CLIENT_ID_PATTERN.test(customId);
+  const imageKey = cleanText(raw.largeImageKey);
+
+  return {
+    invalidClientId,
+    settings: {
+      enabled: flag("enabled"),
+      // An empty override means "use the plugin's own Discord application".
+      clientId:
+        customId === "" || invalidClientId ? BUILT_IN_CLIENT_ID : customId,
+      showPage: flag("showPage"),
+      showProject: flag("showProject"),
+      showReplayTab: flag("showReplayTab"),
+      showPageTime: flag("showPageTime"),
+      showTotalTime: flag("showTotalTime"),
+      customDetails: cleanText(raw.customDetails) ?? "",
+      largeImageKey:
+        typeof raw.largeImageKey === "string"
+          ? (imageKey ?? "")
+          : DEFAULT_SETTINGS.largeImageKey,
+    },
+  };
 }
 
 /** "<1m", "12m", "2h 15m". */
