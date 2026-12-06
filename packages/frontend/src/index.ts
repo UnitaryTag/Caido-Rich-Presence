@@ -1,4 +1,4 @@
-import { markRaw } from "vue";
+import { createApp, markRaw } from "vue";
 
 import { labelForLocation, labelForPage } from "./pages";
 import { loadSettings } from "./settings";
@@ -29,6 +29,35 @@ export const init = (sdk: FrontendSDK) => {
 
   sdk.projects.onCurrentProjectChange(() => {
     void sdk.backend.refresh();
+  });
+
+  // The Replay tab name can name an NDA target, so it only leaves the UI
+  // while the user has turned "show Replay tab" on.
+  const pushReplayTab = () => {
+    if (!loadSettings(sdk).showReplayTab) {
+      void sdk.backend.setReplayTab(undefined);
+      return;
+    }
+    void sdk.backend.setReplayTab(sdk.replay.getCurrentSession()?.name);
+  };
+  pushReplayTab();
+  sdk.storage.onChange(pushReplayTab);
+  sdk.replay.onCurrentSessionChange(pushReplayTab);
+  sdk.navigation.onPageChange(pushReplayTab);
+
+  // Sidebar entry under "Plugins", next to other plugins' pages.
+  const pagePath = "/discord-rich-presence";
+  const root = document.createElement("div");
+  Object.assign(root.style, {
+    height: "100%",
+    width: "100%",
+    overflow: "auto",
+  });
+  root.id = "plugin--discord-rich-presence";
+  createApp(SettingsPanel, { sdk }).mount(root);
+  sdk.navigation.addPage(pagePath, { body: root });
+  sdk.sidebar.registerItem("Discord Rich Presence", pagePath, {
+    icon: "fas fa-gamepad",
   });
 
   sdk.settings.addToSlot("plugins-section", {

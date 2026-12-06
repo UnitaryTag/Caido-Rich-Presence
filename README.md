@@ -5,7 +5,7 @@ A [Caido](https://caido.io) plugin that shows what you are doing in Caido on you
 - **Details line:** the Caido page you are on, such as "Replaying requests" or "Browsing HTTP history". You can replace it with your own text.
 - **Time on the current page:** Discord's live timer. It restarts whenever you switch pages.
 - **Total time in Caido** on the second line, for example "2h 15m in Caido". It updates once a minute.
-- **Project name** (optional and **off by default**). Project names often name the target, and anyone who can see your Discord profile can read them.
+- **Project name** and **Replay tab name** (both optional and **off by default**). These can name the program you're testing, including ones under NDA, and anyone who can see your Discord profile can read them.
 
 Request contents, hosts and URLs are never sent to Discord.
 
@@ -16,10 +16,11 @@ Request contents, hosts and URLs are never sent to Discord.
 
 That's it. Your Discord status shows **Playing Caido**, the current page, the time on that page, and your total time in Caido.
 
-Options are under **Settings → Plugins → Discord Rich Presence**:
+Options are on the **Discord Rich Presence** page in Caido's sidebar, under **Plugins**. The same page is also under **Settings → Plugins → Discord Rich Presence**:
 
 - Turn the presence off.
-- Hide the page, the time on the page, or the total time, or show the project name.
+- Hide the page, the time on the page, or the total time.
+- In **Privacy**, show the project name or the open Replay tab's name. Both are off by default.
 - Replace the page line with your own text.
 
 ### Using your own Discord application (optional)

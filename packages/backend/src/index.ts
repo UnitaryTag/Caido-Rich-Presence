@@ -12,6 +12,9 @@ export function init(sdk: BackendSDK) {
   sdk.api.register("setPage", (_sdk, page: string | undefined) =>
     ok(presence.setPage(page)),
   );
+  sdk.api.register("setReplayTab", (_sdk, name: string | undefined) =>
+    ok(presence.setReplayTab(name)),
+  );
   sdk.api.register("refresh", async () => ok(await presence.refresh()));
   sdk.api.register("reconnect", async () => ok(await presence.reconnect()));
   sdk.api.register("getStatus", () => ok(presence.getStatus()));

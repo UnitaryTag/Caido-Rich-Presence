@@ -35,7 +35,22 @@ onMounted(async () => {
   const result = await sdk.backend.getStatus();
   if (result.kind === "Ok") status.value = result.value;
 });
-onBeforeUnmount(() => listener.stop());
+// The panel is shown both in the sidebar page and under Settings → Plugins;
+// pick up changes made in the other copy. Storage listeners cannot be
+// removed, so ignore them once this copy is unmounted.
+let mounted = true;
+sdk.storage.onChange(() => {
+  if (!mounted) return;
+  const next = loadSettings(sdk);
+  if (JSON.stringify(next) !== JSON.stringify(settings.value)) {
+    settings.value = next;
+  }
+});
+
+onBeforeUnmount(() => {
+  mounted = false;
+  listener.stop();
+});
 
 const statusText = computed(() => {
   const s = status.value;
@@ -130,14 +145,29 @@ const inputClass =
       <input v-model="settings.showTotalTime" type="checkbox" />
       Show total time in Caido (“2h 15m in Caido”)
     </label>
-    <label class="flex cursor-pointer items-center gap-2">
-      <input v-model="settings.showProject" type="checkbox" />
-      Show the project name
-    </label>
-    <p v-if="settings.showProject" class="text-fg-warn">
-      Project names often name the target. Anyone who can see your Discord
-      profile will see it.
-    </p>
+
+    <section class="flex flex-col gap-2 rounded border border-line-default p-3">
+      <h3 class="text-body-strong">Privacy</h3>
+      <p class="text-fg-muted">
+        These can reveal which program you are testing. Both are off by default;
+        keep them off for programs under NDA. Hosts, URLs and requests are never
+        sent.
+      </p>
+      <label class="flex cursor-pointer items-center gap-2">
+        <input v-model="settings.showProject" type="checkbox" />
+        Show the project name
+      </label>
+      <label class="flex cursor-pointer items-center gap-2">
+        <input v-model="settings.showReplayTab" type="checkbox" />
+        Show the Replay tab name while on Replay (“Replay: Login bypass”)
+      </label>
+      <p
+        v-if="settings.showProject || settings.showReplayTab"
+        class="text-fg-warn"
+      >
+        Anyone who can see your Discord profile will see this text.
+      </p>
+    </section>
 
     <details class="flex flex-col gap-3">
       <summary class="cursor-pointer text-fg-muted">Advanced</summary>

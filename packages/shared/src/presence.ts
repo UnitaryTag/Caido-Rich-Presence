@@ -16,6 +16,8 @@ export type PresenceSettings = {
   showPage: boolean;
   /** Show the project name. Off by default: project names often name the target. */
   showProject: boolean;
+  /** On the Replay page, show the open Replay tab's name. Off by default for the same reason. */
+  showReplayTab: boolean;
   /** Live "elapsed" timer that restarts on every page change. */
   showPageTime: boolean;
   /** "2h 15m in Caido" on the second line, updated every minute. */
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: PresenceSettings = {
   clientId: "",
   showPage: true,
   showProject: false,
+  showReplayTab: false,
   showPageTime: true,
   showTotalTime: true,
   customDetails: "",

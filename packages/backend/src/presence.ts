@@ -10,6 +10,8 @@ import { setDiscordLog } from "./discord/log";
 import type { BackendSDK } from "./types";
 
 const RECONNECT_INTERVAL_MS = 15000;
+/** Page label the frontend sends for the Replay page. */
+const REPLAY_LABEL = "Replaying requests";
 /** Discord allows about 5 activity updates per 20 s; coalesce bursts of page changes. */
 const UPDATE_DEBOUNCE_MS = 1500;
 /** How often the "total time in Caido" text is refreshed. */
@@ -23,6 +25,7 @@ export class PresenceManager {
   /** Bumped on every intentional disconnect so stale close events are ignored. */
   private generation = 0;
   private page: string | undefined;
+  private replayTab: string | undefined;
   private projectName: string | undefined;
   /** When the backend started, which is when Caido started. */
   private readonly startedAt = Date.now();
@@ -81,6 +84,13 @@ export class PresenceManager {
       this.page = page;
       this.pageStartedAt = Date.now();
     }
+    this.scheduleUpdate();
+    return this.getStatus();
+  }
+
+  setReplayTab(name: string | undefined): PresenceStatus {
+    const trimmed = name?.trim();
+    this.replayTab = trimmed === "" ? undefined : trimmed;
     this.scheduleUpdate();
     return this.getStatus();
   }
@@ -216,7 +226,11 @@ export class PresenceManager {
     if (custom !== "") {
       activity.details = discordText(custom);
     } else if (showsPage) {
-      activity.details = discordText(this.page!);
+      const onReplay = this.page === REPLAY_LABEL;
+      activity.details =
+        onReplay && s.showReplayTab && this.replayTab !== undefined
+          ? discordText(`Replay: ${this.replayTab}`)
+          : discordText(this.page!);
     } else {
       activity.details = "Hacking with Caido";
     }
