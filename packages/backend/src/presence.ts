@@ -1,4 +1,5 @@
 import {
+  BUILT_IN_CLIENT_ID,
   DEFAULT_SETTINGS,
   type PresenceSettings,
   type PresenceStatus,
@@ -39,7 +40,8 @@ export class PresenceManager {
     this.settings = {
       ...DEFAULT_SETTINGS,
       ...settings,
-      clientId: settings.clientId.trim(),
+      // An empty override means "use the plugin's own Discord application".
+      clientId: settings.clientId.trim() || BUILT_IN_CLIENT_ID,
     };
 
     if (!this.settings.enabled) {

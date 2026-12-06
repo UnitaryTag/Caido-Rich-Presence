@@ -1,6 +1,16 @@
+/**
+ * The plugin's own Discord application ("Caido"), so presence works right
+ * after install. An application ID is public: every Discord client that shows
+ * the presence can see it, so it is safe to ship.
+ */
+export const BUILT_IN_CLIENT_ID = "1579273187928313868";
+
 export type PresenceSettings = {
   enabled: boolean;
-  /** Discord application ID from the Discord Developer Portal. */
+  /**
+   * Optional override: the ID of your own Discord application. Empty means
+   * the built-in application is used.
+   */
   clientId: string;
   /** Show which Caido page is open (Replay, HTTP History, ...). */
   showPage: boolean;

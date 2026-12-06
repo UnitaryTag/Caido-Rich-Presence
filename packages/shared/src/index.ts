@@ -7,6 +7,7 @@ export { type Result, ok, err } from "./result";
 export type { API } from "./api";
 export type { Events } from "./events";
 export {
+  BUILT_IN_CLIENT_ID,
   type ConnectionState,
   DEFAULT_SETTINGS,
   type PresenceSettings,

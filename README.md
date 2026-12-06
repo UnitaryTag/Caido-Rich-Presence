@@ -10,11 +10,24 @@ Request contents, hosts and URLs are never sent to Discord.
 
 ## Setup
 
-1. Create an application at <https://discord.com/developers/applications>. Discord shows its name after "Playing", so "Caido" works well.
-2. Optional: under **Rich Presence → Art Assets**, upload an image with the key `caido`.
-3. Copy the application's **Application ID**.
-4. Install the plugin in Caido, then open **Settings → Plugins → Discord Rich Presence** and paste the ID.
-5. Keep the Discord desktop app running. The browser version of Discord does not support Rich Presence.
+1. Install the plugin in Caido.
+2. Keep the Discord desktop app running. The browser version of Discord can't show Rich Presence.
+
+That's it. Your Discord status shows **Playing Caido** with the current page and elapsed time.
+
+Options are under **Settings → Plugins → Discord Rich Presence**:
+
+- Turn the presence off.
+- Hide the page or the elapsed time, or show the project name.
+- Replace the page line with your own text.
+
+### Using your own Discord application (optional)
+
+The name after "Playing" comes from a Discord application, and the plugin has one built in. To show a different name:
+
+1. Create an application at <https://discord.com/developers/applications>.
+2. Optionally, upload an image under **Rich Presence → Art Assets**.
+3. In the plugin settings, open **Advanced** and paste the application's ID. If you uploaded an image, enter its key there too.
 
 ## How it connects
 

@@ -43,7 +43,7 @@ const statusText = computed(() => {
     case "disabled":
       return "Disabled";
     case "missing-client-id":
-      return "Enter a Discord application ID to start";
+      return "No Discord application ID set. Add one under Advanced.";
     case "connecting":
       return "Connecting to Discord…";
     case "connected":
@@ -108,30 +108,6 @@ const inputClass =
     </label>
 
     <label class="flex flex-col gap-1">
-      <span>Discord application ID</span>
-      <input
-        v-model="settings.clientId"
-        :class="inputClass"
-        type="text"
-        inputmode="numeric"
-        placeholder="e.g. 1234567890123456789"
-      />
-      <small class="text-fg-muted">
-        Create an application at discord.com/developers/applications. Its name
-        is what Discord shows as “Playing …”.
-      </small>
-    </label>
-
-    <label class="flex flex-col gap-1">
-      <span>Large image key</span>
-      <input v-model="settings.largeImageKey" :class="inputClass" type="text" />
-      <small class="text-fg-muted">
-        Name of an image uploaded under Rich Presence → Art Assets. Leave empty
-        for none.
-      </small>
-    </label>
-
-    <label class="flex flex-col gap-1">
       <span>Custom details text (optional)</span>
       <input
         v-model="settings.customDetails"
@@ -158,6 +134,40 @@ const inputClass =
       Project names often name the target. Anyone who can see your Discord
       profile will see it.
     </p>
+
+    <details class="flex flex-col gap-3">
+      <summary class="cursor-pointer text-fg-muted">Advanced</summary>
+      <div class="mt-3 flex flex-col gap-3">
+        <label class="flex flex-col gap-1">
+          <span>Custom Discord application ID</span>
+          <input
+            v-model="settings.clientId"
+            :class="inputClass"
+            type="text"
+            inputmode="numeric"
+            placeholder="Built-in Caido application"
+          />
+          <small class="text-fg-muted">
+            Leave empty to use the plugin's built-in “Caido” application. To
+            show a different name after “Playing”, create your own application
+            at discord.com/developers/applications and paste its ID here.
+          </small>
+        </label>
+
+        <label class="flex flex-col gap-1">
+          <span>Large image key</span>
+          <input
+            v-model="settings.largeImageKey"
+            :class="inputClass"
+            type="text"
+          />
+          <small class="text-fg-muted">
+            Name of an image uploaded under Rich Presence → Art Assets of the
+            application in use. Leave empty for no image.
+          </small>
+        </label>
+      </div>
+    </details>
 
     <small class="text-fg-muted">
       {{ saving ? "Saving…" : "Changes save automatically." }}
