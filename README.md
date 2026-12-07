@@ -9,6 +9,38 @@ A [Caido](https://caido.io) plugin that shows what you are doing in Caido on you
 
 Request contents, hosts and URLs are never sent to Discord.
 
+> This is a community plugin. It is not made, affiliated with or endorsed by Caido Labs Inc. "Caido" and the Caido logo shown on Discord refer to the tool you are using.
+
+## Disclosures
+
+**External service: Discord.** The plugin's only purpose is to show your Caido activity as Discord Rich Presence, so it talks to the Discord desktop app running on your own computer, through Discord's local IPC connection. It needs the Discord desktop app, and therefore a Discord account. Discord then shows the status on your profile and handles it under Discord's Privacy Policy (discord.com/privacy).
+
+**What is sent to Discord:**
+
+| Data | When |
+| --- | --- |
+| A fixed page label, such as "Replaying requests" | By default (can be turned off) |
+| Time on the current page, and total time in Caido | By default (each can be turned off) |
+| Your own custom text | Only if you enter some |
+| Project name | Only if you turn it on (off by default) |
+| Name of the open Replay tab | Only if you turn it on (off by default) |
+
+**What the plugin does not do:**
+- It never sends requests, responses, hosts, URLs or findings anywhere.
+- It has no telemetry, analytics or ads.
+- It never contacts the developer or any server.
+- It never loads anything from the internet, and never updates itself.
+- Nothing is sent while the plugin is disabled.
+
+**Logs.** Connection steps and a short summary of each status update are written to Caido's own local log. Project names, Replay tab names and custom text are left out of the log.
+
+**Windows helper process.** On Windows, the plugin starts a hidden `powershell.exe` helper. See [How it connects](#how-it-connects) for why and how. The helper runs with `-EncodedCommand`, which is how PowerShell accepts a multi-line script; the encoding hides nothing. Its full source, including the small C# relay, is readable in [`packages/backend/src/discord/transports.ts`](packages/backend/src/discord/transports.ts). The helper:
+- only accepts connections from `127.0.0.1`;
+- only accepts a connection that starts with a one-time random secret;
+- exits when Caido or Discord disconnects.
+
+**Discord application.** The plugin includes the ID of the developer's Discord application, the one named "Caido". A Discord application ID is public and is not a secret. You can use your own application under **Advanced** in the settings.
+
 ## Setup
 
 1. Install the plugin in Caido.

@@ -8,7 +8,7 @@ export default defineConfig({
   id,
   name: "Discord Rich Presence",
   description: "Show what you are doing in Caido on your Discord profile",
-  version: "0.1.0",
+  version: "0.1.1",
   author: {
     name: "UnitaryTag",
     url: "https://github.com/UnitaryTag/Caido-Rich-Presence",
