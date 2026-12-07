@@ -88,11 +88,6 @@ The project uses Node 24 and pnpm 10 (see `mise.toml`).
 
 Install `dist/plugin_package.zip` in Caido through **Plugins → Install package**.
 
-## Releasing
-
-1. Bump `version` in `caido.config.ts` and add a matching entry to `CHANGELOG.md`.
-2. Run the **Release** workflow from the Actions tab on `main`. It builds the package and signs it with the `PRIVATE_KEY` secret (an Ed25519 key).
-
 ## License
 
 MIT
